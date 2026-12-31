@@ -10,15 +10,19 @@ This audit covers fullscreen CarPlay and the separate navigation stream. It chan
 
 | Configuration | Core revision | Default and fake 3.0 builds | Qt page checks | ARM simulation |
 | --- | --- | --- | ---: | ---: |
-| [Original app 0.8.1](https://github.com/mabdelhafizstudio/MoudLabs.Borealis/tree/a12ed15b6c3985eef274b9538a51d9cd4127cc02) | [378594a](https://github.com/nis057489/Sensus-CarPlay-Core/tree/378594a59e32837b7df98b380fbf5defd047359c) | Both passed | 290/290 | In progress |
-| [Wired app](https://github.com/mabdelhafizstudio/MoudLabs.Borealis/tree/d574c632b3db71564cdf40f1378d4f74ff54da41) | [b2b2334](https://github.com/mabdelhafizstudio/MoudLabs.Borealis-Core/tree/b2b23348392e39a1412b5a35f10e74d2bff96eb6) | Both passed | 290/290 | In progress |
-| Core example alone | b2b2334 | Both passed | 47/47 | In progress |
+| [Original app 0.8.1](https://github.com/mabdelhafizstudio/MoudLabs.Borealis/tree/a12ed15b6c3985eef274b9538a51d9cd4127cc02) | [378594a](https://github.com/nis057489/Sensus-CarPlay-Core/tree/378594a59e32837b7df98b380fbf5defd047359c) | Both passed | 290/290 | 290/290 |
+| [Wired app](https://github.com/mabdelhafizstudio/MoudLabs.Borealis/tree/d574c632b3db71564cdf40f1378d4f74ff54da41) | [b2b2334](https://github.com/mabdelhafizstudio/MoudLabs.Borealis-Core/tree/b2b23348392e39a1412b5a35f10e74d2bff96eb6) | Both passed | 290/290 | 290/290 with one rerun |
+| Core example alone | b2b2334 | Both passed | 47/47 | 290/290 |
 
-The app now pins the owner's Core fork by URL and commit. A fresh recursive checkout resolved both correctly. Core moved forward seven commits, including earlier touch setup, changes to video queue wakeups, batched map reads and software decoder bookkeeping. No changes to Core source were needed to connect the repositories.
+All 870 baseline scenarios passed across the three configurations, including one isolated rerun. Each configuration ran 104 cases for 3.2 and 186 cases for the simulated 3.0. The wired run first passed 289 cases. A duplicate local invocation of `show` created the same temporary directory, causing Python to report `FileExistsError`. With a separate directory and a byte-identical package, all 31 checks in `show` passed. Each result set was checked against its revision's list of 290 unique cases.
 
-Core passed its A9 and trace tests. The two H.264 checks agreed on all 60,000 generated inputs. All 70 checks against the recorded work counts and frame delivery passed without changing the baseline. These checks count emulated work and cannot measure the car’s frame rate. Eight assertions failed during the first emulated legacy graphics run under concurrent load (five x86, three Thumb). A repeat without the other suites is pending. This is an open result.
+The app now pins the Borealis Core fork by URL and commit. A fresh recursive checkout resolved both correctly. Core moved forward seven commits, including earlier touch setup, changes to video queue wakeups, batched map reads and software decoder bookkeeping. No changes to Core source were needed to connect the repositories.
 
-**Additional tests on both app configurations** — All three controls passed. Eighteen of 21 scenarios failed the proposed stability checks. They include multiple ways to trigger the same issue, and some test stricter behavior than the inherited suite requires. These are neither 18 crashes nor an estimate of their frequency.
+Core passed 14 A9 checks and 48 trace checks. The two H.264 implementations agreed on all 60,000 generated inputs. All 70 checks against the recorded work counts and frame delivery passed without changing the baseline. These checks count emulated work and cannot measure the car’s frame rate.
+
+**Legacy graphics showed timing sensitivity.** Eight assertions failed during the first emulated run alongside the ARM suites (five x86, three Thumb). The failures concerned renderer timing, frame selection and direct presentation. With the other suites finished, all 654 assertions passed at the original thresholds, 327 per architecture. A second cross-check ran the 14 invocations one at a time. All 654 assertions passed. The results are sensitive to the host environment. They do not establish real hardware timing margins.
+
+**Additional tests on both app configurations** — All three controls passed. Eighteen of 21 scenarios failed the proposed stability checks. They include multiple ways to trigger the same issue, and some test stricter behavior than the inherited suite requires. The failure count measures test scenarios only. It cannot predict how often a problem might happen in a vehicle.
 
 | Area | Controls passed | Additional scenarios failing |
 | --- | ---: | ---: |
@@ -141,4 +145,17 @@ python tests/test_trace.py
 python tests/test_graph30.py
 ```
 
-Environment used here included Python 3.12.16, Zig 0.17.1, Pillow 13, Unicorn 2.1.4 and offscreen Qt 6.12.1. The legacy graphics test requires 32-bit x86 execution and QEMU for Thumb on Linux x86-64. This kernel rejected native 32-bit x86 execution with an executable format error. A local launcher prefixed the x86 binaries with `qemu-i386`. The Thumb runs used `qemu-arm -cpu cortex-a9`. No test expectations were relaxed.
+Environment used here included Python 3.12.16, Zig 0.17.1, Pillow 13, Unicorn 2.1.4 and offscreen Qt 6.12.1. The legacy graphics test requires 32-bit x86 execution and QEMU for Thumb on Linux x86-64. This kernel rejected native 32-bit x86 execution with an executable format error. A local launcher used QEMU 10.0.13 and prefixed the x86 binaries with `qemu-i386`. The Thumb runs used `qemu-arm -cpu cortex-a9`. All pass thresholds were unchanged. For the serial cross-check on a host without native x86-32 support, use the binaries built by `tests/test_graph30.py` in Core. Run each command with a 60-second limit.
+
+```bash
+cd build/host
+for arch in x86 thumb; do
+    runner=(qemu-i386)
+    if [[ "$arch" == thumb ]]; then runner=(qemu-arm -cpu cortex-a9); fi
+    timeout 60 "${runner[@]}" "./graph30_test-$arch"
+    for mode in drawing ways directly trial first; do
+        timeout 60 "${runner[@]}" "./graph30_test-$arch" "$mode"
+    done
+    timeout 60 "${runner[@]}" "./direct_test-$arch"
+done
+```
