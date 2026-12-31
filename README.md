@@ -12,7 +12,7 @@ Read the [stability audit and test results](docs/stability.md) before evaluating
 The app pins [MoudLabs.Borealis-Core](https://github.com/mabdelhafizstudio/MoudLabs.Borealis-Core) at a specific commit. Use Python 3.12 in a virtual environment.
 
 ```sh
-git clone --recurse-submodules https://github.com/mabdelhafizstudio/MoudLabs.Borealis.git
+git clone --branch borealis/wire-core --recurse-submodules https://github.com/mabdelhafizstudio/MoudLabs.Borealis.git
 cd MoudLabs.Borealis
 python -m pip install ziglang==0.17.1 pillow PySide6-Essentials "unicorn>=2"
 python carplay-core/build.py --app .
@@ -21,7 +21,7 @@ python tests/test_page.py
 python tests/unit.py
 ```
 
-For an existing clone, after pulling the app changes, run the following with a clean submodule.
+For an existing clone, switch to the `borealis/wire-core` branch and pull its latest changes. With a clean submodule, run the following.
 
 ```sh
 git submodule sync --recursive

@@ -12,13 +12,13 @@ This audit covers fullscreen CarPlay and the separate navigation stream. It chan
 | --- | --- | --- | ---: | ---: |
 | [Original app 0.8.1](https://github.com/mabdelhafizstudio/MoudLabs.Borealis/tree/a12ed15b6c3985eef274b9538a51d9cd4127cc02) | [378594a](https://github.com/nis057489/Sensus-CarPlay-Core/tree/378594a59e32837b7df98b380fbf5defd047359c) | Both passed | 290/290 | In progress |
 | [Wired app](https://github.com/mabdelhafizstudio/MoudLabs.Borealis/tree/d574c632b3db71564cdf40f1378d4f74ff54da41) | [b2b2334](https://github.com/mabdelhafizstudio/MoudLabs.Borealis-Core/tree/b2b23348392e39a1412b5a35f10e74d2bff96eb6) | Both passed | 290/290 | In progress |
-| Core example alone | b2b2334 | Both passed | 47/47 | Queued after speed check |
+| Core example alone | b2b2334 | Both passed | 47/47 | In progress |
 
 The app now pins the owner's Core fork by URL and commit. A fresh recursive checkout resolved both correctly. Core moved forward seven commits, including earlier touch setup, changes to video queue wakeups, batched map reads and software decoder bookkeeping. No changes to Core source were needed to connect the repositories.
 
-Core passed its A9 and trace tests. The two H.264 checks agreed on all 60,000 generated inputs. The work-count check is running. Eight assertions failed during the first emulated legacy graphics run under concurrent load (five x86, three Thumb). A repeat without the other suites is pending. This is an open result.
+Core passed its A9 and trace tests. The two H.264 checks agreed on all 60,000 generated inputs. All 70 checks against the recorded work counts and frame delivery passed without changing the baseline. These checks count emulated work and cannot measure the car’s frame rate. Eight assertions failed during the first emulated legacy graphics run under concurrent load (five x86, three Thumb). A repeat without the other suites is pending. This is an open result.
 
-**Additional tests on the wired app** — All three controls passed. Eighteen of 21 scenarios failed the proposed stability checks. They include multiple ways to trigger the same issue, and some test stricter behavior than the inherited suite requires. These are neither 18 crashes nor an estimate of their frequency.
+**Additional tests on both app configurations** — All three controls passed. Eighteen of 21 scenarios failed the proposed stability checks. They include multiple ways to trigger the same issue, and some test stricter behavior than the inherited suite requires. These are neither 18 crashes nor an estimate of their frequency.
 
 | Area | Controls passed | Additional scenarios failing |
 | --- | ---: | ---: |
@@ -27,7 +27,7 @@ Core passed its A9 and trace tests. The two H.264 checks agreed on all 60,000 ge
 | Shutdown, ownership and lifecycle | 0 | 5 |
 | Cluster | 0 | 4 |
 
-The old Core pin also reproduced the interface, decoder, queue, shutdown, instance ownership, handle and cluster ownership failures. The remaining old-pin comparisons are in progress.
+Every scenario produced the same pass or fail result at the old and new Core pins. Reverting this update alone would leave all of these failures in place. The wired app also reproduced them on a second run with the combined test runner.
 
 The ARM harness runs the packaged executable with simulated Windows CE, Qt, graphics, phone, receiver, timing and decoder behavior. Its legacy 3.0 cases substitute a fake graphics pipeline. The separate graphics test exercises that pipeline on the host. Page tests load the actual packaged QML on desktop Qt 6. Neither setup measures in-vehicle timing, cluster accuracy or display priority.
 
@@ -62,7 +62,7 @@ The implementation deliberately attempts to re-show a hidden layer up to 20 time
 
 ### 4. Navigation can look live after the stream goes quiet
 
-**Reproduced · cluster stale.** The simulated phone delivered 20 map frames, kept the link open and stopped sending updates. After another 15 seconds, the cluster still showed the identical picture and the app reported live navigation (`dim=5`). The center stream remained live. The last simulated frame was 17,128 ms old.
+**Reproduced · cluster stale.** The simulated phone delivered 20 map frames, kept the link open and stopped sending updates. After another 15 seconds, the cluster still showed the identical picture and the app reported live navigation (`dim=5`). The center stream remained live. The last simulated frame was 17,128 ms old on the wired app and 17,130 ms old at the original pin.
 
 - **Where** — `core/map.c:300–325`, `core/video.c:680–687`, `core/display.c:401–406`.
 - **Pass condition** — Track stream and decoder progress separately. Distinguish a valid static view from a stalled source using a proved freshness signal. When freshness is uncertain, yield the layer and clear the live status. Require a fresh decoded frame from the current session before resuming. Test silence, a genuinely stationary map and a reconnect with a delayed old frame.
