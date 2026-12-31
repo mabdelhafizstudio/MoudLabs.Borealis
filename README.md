@@ -5,6 +5,8 @@ A development fork of [CarPlay Full](https://github.com/nis057489/Sensus_Fullscr
 > [!WARNING]
 > **Desktop and bench evaluation only.** No vehicle release has been validated. The app still shares the original package identity. The upstream in-car results below belong to the original project.
 
+Read the [stability audit and test results](docs/stability.md) before evaluating the fork. Run `python tests/audit/run.py` after building to reproduce the open issues. These additional checks currently fail.
+
 ## Reproduce the fork build
 
 The app pins [MoudLabs.Borealis-Core](https://github.com/mabdelhafizstudio/MoudLabs.Borealis-Core) at a specific commit. Use Python 3.12 in a virtual environment.
