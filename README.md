@@ -1,3 +1,37 @@
+# Project Borealis
+
+A development fork of [CarPlay Full](https://github.com/nis057489/Sensus_Fullscreen_Carplay) for fullscreen CarPlay and independent cluster navigation on Sensus.
+
+> [!WARNING]
+> **Desktop and bench evaluation only.** No vehicle release has been validated. The app still shares the original package identity. The upstream in-car results below belong to the original project.
+
+## Reproduce the fork build
+
+The app pins [MoudLabs.Borealis-Core](https://github.com/mabdelhafizstudio/MoudLabs.Borealis-Core) at a specific commit. Use Python 3.12 in a virtual environment.
+
+```sh
+git clone --recurse-submodules https://github.com/mabdelhafizstudio/MoudLabs.Borealis.git
+cd MoudLabs.Borealis
+python -m pip install ziglang==0.17.1 pillow PySide6-Essentials "unicorn>=2"
+python carplay-core/build.py --app .
+python carplay-core/build.py --app . --fake30
+python tests/test_page.py
+python tests/unit.py
+```
+
+For an existing clone, after pulling the app changes, run the following with a clean submodule.
+
+```sh
+git submodule sync --recursive
+git submodule update --init --recursive
+git submodule status
+```
+
+Use the checked-in revision for reproducible tests. To change Core, review and test its commit first, then commit the updated `carplay-core` pointer here.
+
+<details>
+<summary>Original CarPlay Full documentation, credits and licensing</summary>
+
 # CarPlay Full
 
 > [!NOTE]
@@ -209,3 +243,5 @@ python tests/unit.py
 * **madboydwg** ([vbf-usb-pack](https://github.com/madboydwg/vbf-usb-pack))
 
 CarPlay Full is an independent project. It is not part of, affiliated with or endorsed by any of them, Volvo Cars or Apple.
+
+</details>
